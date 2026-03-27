@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Attendance Dashboard | Student Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: #f4f7fc;
+            color: #1e293b;
+            line-height: 1.5;
+        }
+
+        /* Dashboard Layout */
+        .dashboard-wrapper {
+            display: flex;
+            min-height: 100vh;
+            flex-direction: column;
+        }
+
+        /* Top Navigation Bar (Mobile friendly + desktop) */
+        .top-bar {
+            background: #ffffff;
+            backdrop-filter: blur(0px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 0 24px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .top-bar-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            min-height: 70px;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            color: white;
+            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.2);
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 1.35rem;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, #1e293b, #2d3a4b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo-text span {
+            color: #2563eb;
+            background: none;
+            -webkit-background-clip: unset;
+            background-clip: unset;
+        }
+
+        /* Desktop menu */
+        .desktop-menu {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-item {
+            padding: 8px 18px;
+            font-weight: 500;
+            border-radius: 40px;
+            transition: all 0.2s ease;
+            color: #334155;
+            text-decoration: none;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+        }
+
+        .nav-item i.emoji {
+            font-style: normal;
+            font-weight: normal;
+        }
+
+        .nav-item:hover {
+            background: #eef2ff;
+            color: #1e40af;
+        }
+
+        .nav-item.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+        }
+
+        .user-greeting {
+            background: #f8fafc;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid #e2e8f0;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            color: #475569;
+            text-decoration: none;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .logout-btn:hover {
+            background: #fee2e2;
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+
+        /* Mobile menu button (hamburger) */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #1e293b;
+            padding: 8px;
+        }
+
+        /* Side Drawer for mobile */
+        .mobile-drawer {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: white;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            transition: left 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            border-right: 1px solid #eef2ff;
+        }
+
+        .mobile-drawer.open {
+            left: 0;
+        }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 16px;
+        }
+
+        .close-drawer {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #64748b;
+        }
+
+        .drawer-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .drawer-nav a {
+            padding: 12px 12px;
+            border-radius: 14px;
+            text-decoration: none;
+            font-weight: 500;
+            color: #1e293b;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .drawer-nav a.active {
+            background: #eef2ff;
+            color: #2563eb;
+        }
+
+        .drawer-nav a:hover {
+            background: #f1f5f9;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 999;
+            display: none;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        /* Main content area */
+        .main-content {
+            flex: 1;
+            max-width: 1400px;
+            margin: 28px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        /* Dashboard cards grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 28px;
+            padding: 24px 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02), 0 2px 4px rgba(0, 0, 0, 0.02);
+            border: 1px solid #eef2ff;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            color: #5b6e8c;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .stat-sub {
+            font-size: 0.8rem;
+            color: #4b5563;
+            margin-top: 8px;
+        }
+
+        .section-card {
+            background: white;
+            border-radius: 28px;
+            padding: 24px 28px;
+            margin-bottom: 32px;
+            border: 1px solid #eef2ff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 5px solid #2563eb;
+            padding-left: 18px;
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+            display: block;
+        }
+
+        .attendance-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .attendance-table th, .attendance-table td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9edf2;
+        }
+
+        .attendance-table th {
+            background-color: #f8fafd;
+            font-weight: 600;
+            color: #1f2a44;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-present {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-absent {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .status-late {
+            background: #fff3e3;
+            color: #b45309;
+        }
+
+        .flash-message {
+            margin-bottom: 24px;
+        }
+
+        .alert {
+            padding: 14px 20px;
+            border-radius: 60px;
+            background: white;
+            border-left: 5px solid;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .alert-success {
+            border-left-color: #10b981;
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .alert-error {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-outline:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        footer {
+            text-align: center;
+            padding: 28px 20px;
+            font-size: 0.8rem;
+            color: #5b6e8c;
+            border-top: 1px solid #e2edf2;
+            background: #ffffffd9;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .desktop-menu {
+                display: none;
+            }
+            .mobile-menu-btn {
+                display: block;
+            }
+            .top-bar-container {
+                padding: 8px 0;
+            }
+            .section-card {
+                padding: 18px;
+            }
+            .stat-value {
+                font-size: 2rem;
+            }
+            .main-content {
+                padding: 0 16px;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .mobile-drawer, .overlay {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-wrapper">
+    <!-- Top Bar with Menu -->
+    <div class="top-bar">
+        <div class="top-bar-container">
+            <div class="logo-area">
+                <div class="logo-icon">A</div>
+                <div class="logo-text">Attend<span>Flow</span></div>
+            </div>
+
+            <!-- Desktop Navigation Menu -->
+            <div class="desktop-menu">
+                <a href="#" class="nav-item active" data-nav="dashboard">
+                    <i class="emoji">📊</i> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-nav="attendance">
+                    <i class="emoji">✅</i> Mark Attendance
+                </a>
+                <a href="#" class="nav-item" data-nav="students">
+                    <i class="emoji">👥</i> Students
+                </a>
+                <a href="#" class="nav-item" data-nav="reports">
+                    <i class="emoji">📈</i> Reports
+                </a>
+                <div class="user-greeting">
+                    <i class="emoji">👋</i> {{ username }}
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="emoji">🚪</i> Logout
+                </a>
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+        </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer">
+        <div class="drawer-header">
+            <span style="font-weight:700;">Menu</span>
+            <button class="close-drawer" id="closeDrawerBtn">✕</button>
+        </div>
+        <div class="drawer-nav">
+            <a href="#" data-nav="dashboard" class="active"><span>📊</span> Dashboard</a>
+            <a href="#" data-nav="attendance"><span>✅</span> Mark Attendance</a>
+            <a href="#" data-nav="students"><span>👥</span> Students List</a>
+            <a href="#" data-nav="reports"><span>📈</span> Attendance Reports</a>
+            <hr style="margin: 8px 0;">
+            <a href="{{ url_for('logout') }}"><span>🚪</span> Logout</a>
+        </div>
+    </div>
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main Dynamic Content Area -->
+    <div class="main-content" id="mainContent">
+        <!-- Flash messages will be injected here too if needed, but we keep server flashes -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-message">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <!-- DASHBOARD VIEW (default) -->
+        <div id="view-dashboard">
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <div class="stat-title">Total Students</div>
+                    <div class="stat-value">156</div>
+                    <div class="stat-sub">📚 enrolled this semester</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Today's Attendance</div>
+                    <div class="stat-value">92%</div>
+                    <div class="stat-sub">✅ 144 out of 156 present</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Weekly Average</div>
+                    <div class="stat-value">88.5%</div>
+                    <div class="stat-sub">📆 +2.3% vs last week</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Pending Leaves</div>
+                    <div class="stat-value">8</div>
+                    <div class="stat-sub">⏳ awaiting approval</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">📋 Recent Attendance Activity</div>
+                <div class="attendance-table">
+                    <tr>
+                        <thead>
+                            <tr><th>Student Name</th><th>Date</th><th>Status</th><th>Course</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Olivia Chen</td><td>2025-03-25</td><td><span class="status-badge status-present">Present</span></td><td>Mathematics</td></tr>
+                            <tr><td>James Rodriguez</td><td>2025-03-25</td><td><span class="status-badge status-late">Late</span></td><td>Physics</td></tr>
+                            <tr><td>Emma Watson</td><td>2025-03-24</td><td><span class="status-badge status-absent">Absent</span></td><td>Computer Science</td></tr>
+                            <tr><td>Liam Zhang</td><td>2025-03-24</td><td><span class="status-badge status-present">Present</span></td><td>Web Development</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 20px; text-align: right;">
+                    <button class="btn-outline" id="viewAllReportsBtn">📅 View Full Report →</button>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">⭐ Quick Actions</div>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <button class="btn-outline" id="quickMarkBtn">✏️ Mark Today's Attendance</button>
+                    <button class="btn-outline" id="quickStudentsBtn">👥 Manage Students</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARK ATTENDANCE VIEW (hidden by default) -->
+        <div id="view-attendance" style="display: none;">
+            <div class="section-card">
+                <div class="section-title">✅ Mark Attendance – March 25, 2025</div>
+                <p style="margin-bottom: 20px; color: #475569;">Select status for each student. Click submit to record.</p>
+                <div class="attendance-table">
+                    <table>
+                        <thead><tr><th>Student ID</th><th>Name</th><th>Course</th><th>Status</th></tr></thead>
+                        <tbody>
+                            <tr><td>S1001</td><td>Olivia Chen</td><td>Mathematics</td><td><select class="att-status"><option>Present</option><option>Absent</option><option>Late</option></select></td></tr>
+                            <tr><td>S1002</td><td>James Rodriguez</td><td>Physics</td><td><select class="att-status"><option>Present</option><option>Absent</option><option selected>Late</option></select></td></tr>
+                            <tr><td>S1003</td><td>Emma Watson</td><td>Computer Science</td><td><select class="att-status"><option>Present</option><option selected>Absent</option><option>Late</option></select></td></tr>
+                            <tr><td>S1004</td><td>Liam Zhang</td><td>Web Development</td><td><select class="att-status"><option>Present</option><option>Absent</option><option>Late</option></select></td></tr>
+                            <tr><td>S1005</td><td>Sofia Martinez</td><td>Data Science</td><td><select class="att-status"><option>Present</option><option>Absent</option><option>Late</option></select></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 28px;">
+                    <button class="btn-outline" id="submitAttendanceBtn" style="background:#2563eb; color:white; border:none; padding:10px 28px;">💾 Save Attendance</button>
+                    <button class="btn-outline" id="cancelAttendanceBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STUDENTS LIST VIEW -->
+        <div id="view-students" style="display: none;">
+            <div class="section-card">
+                <div class="section-title">👥 Student Directory</div>
+                <div class="attendance-table">
+                    <table>
+                        <thead><tr><th>ID</th><th>Full Name</th><th>Course</th><th>Email</th><th>Attendance %</th></tr></thead>
+                        <tbody>
+                            <tr><td>101</td><td>Olivia Chen</td><td>Mathematics</td><td>olivia.c@university.edu</td><td>94%</td></tr>
+                            <tr><td>102</td><td>James Rodriguez</td><td>Physics</td><td>james.r@university.edu</td><td>87%</td></tr>
+                            <tr><td>103</td><td>Emma Watson</td><td>Computer Science</td><td>emma.w@university.edu</td><td>91%</td></tr>
+                            <tr><td>104</td><td>Liam Zhang</td><td>Web Development</td><td>liam.zh@university.edu</td><td>96%</td></tr>
+                            <tr><td>105</td><td>Sofia Martinez</td><td>Data Science</td><td>sofia.m@university.edu</td><td>82%</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 20px;"><button class="btn-outline" id="addStudentMock">➕ Register New Student</button></div>
+            </div>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="view-reports" style="display: none;">
+            <div class="section-card">
+                <div class="section-title">📊 Attendance Reports & Analytics</div>
+                <div style="background:#f9fbfe; border-radius: 24px; padding: 20px; margin-bottom: 20px;">
+                    <p><strong>📅 March 2025 Summary</strong> — Overall average attendance: <strong>89.2%</strong></p>
+                    <div style="height: 12px; background:#e2e8f0; border-radius: 12px; margin: 16px 0; width:100%"><div style="width:89%; background:#2563eb; height:12px; border-radius:12px;"></div></div>
+                    <ul style="margin-top: 16px; list-style: none;">
+                        <li>✅ Most Attended Course: Web Development (96%)</li>
+                        <li>⚠️ Lowest Attendance: Physics (78%)</li>
+                        <li>📈 Improvement from February: +4.1%</li>
+                    </ul>
+                </div>
+                <button class="btn-outline" id="exportReportMock">📎 Export CSV Report</button>
+            </div>
+        </div>
+    </div>
+    <footer>
+        <span>📌 Student Attendance System • Secure & Real-time Dashboard</span>
+    </footer>
+</div>
+
+<script>
+    // Navigation Management: clean SPA-like switching between views
+    const views = {
+        dashboard: document.getElementById('view-dashboard'),
+        attendance: document.getElementById('view-attendance'),
+        students: document.getElementById('view-students'),
+        reports: document.getElementById('view-reports')
+    };
+
+    function showView(viewName) {
+        // Hide all views
+        Object.keys(views).forEach(v => {
+            if (views[v]) views[v].style.display = 'none';
+        });
+        if (views[viewName]) views[viewName].style.display = 'block';
+
+        // Update active state on desktop menu items
+        document.querySelectorAll('.desktop-menu .nav-item').forEach(item => {
+            const navValue = item.getAttribute('data-nav');
+            if (navValue === viewName) {
+                item.classList.add('active');
+            } else {
+                item.classList.remove('active');
+            }
+        });
+        // Update mobile drawer active class
+        document.querySelectorAll('.drawer-nav a').forEach(link => {
+            const navVal = link.getAttribute('data-nav');
+            if (navVal === viewName) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+    }
+
+    // Event listeners for desktop nav
+    document.querySelectorAll('.desktop-menu .nav-item').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = link.getAttribute('data-nav');
+            if (target && views[target]) {
+                showView(target);
+                // Optional: close mobile drawer if open
+                closeDrawer();
+            }
+        });
+    });
+
+    // Mobile drawer controls
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    const overlay = document.getElementById('overlay');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+
+    function openDrawer() {
+        mobileDrawer.classList.add('open');
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeDrawer() {
+        mobileDrawer.classList.remove('open');
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', openDrawer);
+    if (closeDrawerBtn) closeDrawerBtn.addEventListener('click', closeDrawer);
+    if (overlay) overlay.addEventListener('click', closeDrawer);
+
+    // mobile drawer navigation links
+    document.querySelectorAll('.drawer-nav a').forEach(link => {
+        link.addEventListener('click', (e) => {
+            const navTarget = link.getAttribute('data-nav');
+            if (navTarget && views[navTarget]) {
+                e.preventDefault();
+                showView(navTarget);
+                closeDrawer();
+            } else if (link.getAttribute('href') && link.getAttribute('href').includes('logout')) {
+                // allow logout to proceed normally
+                return;
+            } else {
+                // prevent default only for fake links without data-nav (like just logout)
+                if (!link.getAttribute('data-nav') && !link.getAttribute('href')?.startsWith('{{')) {
+                    e.preventDefault();
+                }
+            }
+        });
+    });
+
+    // Quick action buttons from dashboard
+    const quickMarkBtn = document.getElementById('quickMarkBtn');
+    if (quickMarkBtn) {
+        quickMarkBtn.addEventListener('click', () => showView('attendance'));
+    }
+    const quickStudentsBtn = document.getElementById('quickStudentsBtn');
+    if (quickStudentsBtn) {
+        quickStudentsBtn.addEventListener('click', () => showView('students'));
+    }
+    const viewAllReportsBtn = document.getElementById('viewAllReportsBtn');
+    if (viewAllReportsBtn) {
+        viewAllReportsBtn.addEventListener('click', () => showView('reports'));
+    }
+
+    // Attendance submit mock (just interactive demo)
+    const submitAttendanceBtn = document.getElementById('submitAttendanceBtn');
+    if (submitAttendanceBtn) {
+        submitAttendanceBtn.addEventListener('click', () => {
+            // Simulate saving
+            const selects = document.querySelectorAll('#view-attendance .att-status');
+            let presentCount = 0;
+            selects.forEach(sel => { if (sel.value === 'Present') presentCount++; });
+            alert(`✅ Attendance saved! ${presentCount} present, ${selects.length - presentCount} not fully present.`);
+            showView('dashboard');
+            // Optionally refresh dashboard stats? Not required for demo, but nice.
+        });
+    }
+    const cancelAttendanceBtn = document.getElementById('cancelAttendanceBtn');
+    if (cancelAttendanceBtn) cancelAttendanceBtn.addEventListener('click', () => showView('dashboard'));
+
+    const addStudentMock = document.getElementById('addStudentMock');
+    if (addStudentMock) addStudentMock.addEventListener('click', () => alert('📝 New student registration form (demo).'));
+    const exportReportMock = document.getElementById('exportReportMock');
+    if (exportReportMock) exportReportMock.addEventListener('click', () => alert('📎 Report exported as CSV (simulated).'));
+
+    // default: ensure dashboard visible
+    showView('dashboard');
+</script>
+</body>
+</html>

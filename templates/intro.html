@@ -1,0 +1,1154 @@
+<!-- File: templates/intro.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Attendance Dashboard | Student Management System</title>
+    <style>
+        /* ... (keep all the CSS from the previous intro.html I provided) ... */
+    </style>
+</head>
+<body>
+<div class="dashboard-wrapper">
+    <!-- Top Bar with Menu -->
+    <div class="top-bar">
+        <div class="top-bar-container">
+            <div class="logo-area">
+                <div class="logo-icon">A</div>
+                <div class="logo-text">Attend<span>Flow</span></div>
+            </div>
+
+            <!-- Desktop Navigation Menu -->
+            <div class="desktop-menu">
+                <a href="#" class="nav-item active" data-nav="dashboard">
+                    <i class="emoji">📊</i> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-nav="attendance">
+                    <i class="emoji">✅</i> Mark Attendance
+                </a>
+                <a href="#" class="nav-item" data-nav="students">
+                    <i class="emoji">👥</i> Students
+                </a>
+                <a href="#" class="nav-item" data-nav="reports">
+                    <i class="emoji">📈</i> Reports
+                </a>
+                <div class="user-greeting">
+                    <i class="emoji">👋</i> {{ username }}
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="emoji">🚪</i> Logout
+                </a>
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+        </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer">
+        <div class="drawer-header">
+            <span style="font-weight:700;">Menu</span>
+            <button class="close-drawer" id="closeDrawerBtn">✕</button>
+        </div>
+        <div class="drawer-nav">
+            <a href="#" data-nav="dashboard" class="active"><span>📊</span> Dashboard</a>
+            <a href="#" data-nav="attendance"><span>✅</span> Mark Attendance</a>
+            <a href="#" data-nav="students"><span>👥</span> Students List</a>
+            <a href="#" data-nav="reports"><span>📈</span> Attendance Reports</a>
+            <hr style="margin: 8px 0;">
+            <a href="{{ url_for('logout') }}"><span>🚪</span> Logout</a>
+        </div>
+    </div>
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main Dynamic Content Area -->
+    <div class="main-content" id="mainContent">
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-message">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <!-- DASHBOARD VIEW (default) -->
+        <div id="view-dashboard">
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <div class="stat-title">Total Students</div>
+                    <div class="stat-value">{{ total_students }}</div>
+                    <div class="stat-sub">📚 enrolled this semester</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Today's Attendance</div>
+                    <div class="stat-value">{{ today_percent }}%</div>
+                    <div class="stat-sub">✅ {{ present_count }} out of {{ total_students }} present</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Weekly Average</div>
+                    <div class="stat-value">{{ weekly_avg }}%</div>
+                    <div class="stat-sub">📆 last 7 days</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Pending Leaves</div>
+                    <div class="stat-value">{{ pending_leaves }}</div>
+                    <div class="stat-sub">⏳ awaiting approval</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">📋 Recent Attendance Activity</div>
+                <div class="attendance-table">
+                    <table>
+                        <thead>
+                            <tr><th>Student Name</th><th>Date</th><th>Status</th><th>Course</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_attendance %}
+                            <tr>
+                                <td>{{ record.name }}</td>
+                                <td>{{ record.date }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ record.status.lower() }}">
+                                        {{ record.status }}
+                                    </span>
+                                </td>
+                                <td>{{ record.course }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 20px; text-align: right;">
+                    <button class="btn-outline" id="viewAllReportsBtn">📅 View Full Report →</button>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">⭐ Quick Actions</div>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <button class="btn-outline" id="quickMarkBtn">✏️ Mark Today's Attendance</button>
+                    <button class="btn-outline" id="quickStudentsBtn">👥 Manage Students</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARK ATTENDANCE VIEW (hidden by default) -->
+        <div id="view-attendance" style="display: none;">
+            <div class="section-card">
+                <div class="section-title">✅ Mark Attendance – {{ current_date if current_date else "Today" }}</div>
+                <p style="margin-bottom: 20px; color: #475569;">Select status for each student. Click submit to record.</p>
+                <div class="attendance-table">
+                    <table>
+                        <thead>
+                            <tr><th>Student ID</th><th>Name</th><th>Course</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="attendanceStudentsList">
+                            {% for student in students %}
+                            <tr>
+                                <td>{{ student.student_id }}</td>
+                                <td>{{ student.name }}</td>
+                                <td>{{ student.course }}</td>
+                                <td>
+                                    <select class="att-status" data-student-id="{{ student.student_id }}">
+                                        <option value="Present">Present</option>
+                                        <option value="Absent">Absent</option>
+                                        <option value="Late">Late</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 28px;">
+                    <button class="btn-outline" id="submitAttendanceBtn" style="background:#2563eb; color:white; border:none; padding:10px 28px;">💾 Save Attendance</button>
+                    <button class="btn-outline" id="cancelAttendanceBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STUDENTS LIST VIEW -->
+        <div id="view-students" style="display: none;">
+            <div class="section-card">
+                <div class="section-title">👥 Student Directory</div>
+                <div class="attendance-table">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Full Name</th><th>Course</th><th>Email</th><th>Attendance %</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>{{ student.student_id }}</td>
+                                <td>{{ student.name }}</td>
+                                <td>{{ student.course }}</td>
+                                <td>{{ student.email }}</td>
+                                <td>{{ student.attendance_percent }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 20px;">
+                    <button class="btn-outline" id="addStudentBtn">➕ Register New Student</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="view-reports" style="display: none;">
+            <div class="section-card">
+                <div class="section-title">📊 Attendance Reports & Analytics</div>
+                <div id="reportsContent">
+                    <p>Loading reports...</p>
+                </div>
+                <button class="btn-outline" id="refreshReportBtn">🔄 Refresh Report</button>
+            </div>
+        </div>
+    </div>
+    <footer>
+        <span>📌 Student Attendance System • Secure & Real-time Dashboard</span>
+    </footer>
+</div>
+
+<script>
+    // Navigation Management
+    const views = {
+        dashboard: document.getElementById('view-dashboard'),
+        attendance: document.getElementById('view-attendance'),
+        students: document.getElementById('view-students'),
+        reports: document.getElementById('view-reports')
+    };
+
+    function showView(viewName) {
+        Object.keys(views).forEach(v => {
+            if (views[v]) views[v].style.display = 'none';
+        });
+        if (views[viewName]) views[viewName].style.display = 'block';
+
+        // Update active states
+        document.querySelectorAll('.desktop-menu .nav-item, .drawer-nav a').forEach(item => {
+            const navValue = item.getAttribute('data-nav');
+            if (navValue === viewName) {
+                item.classList.add('active');
+            } else if (item.getAttribute('data-nav')) {
+                item.classList.remove('active');
+            }
+        });
+
+        // Load reports if needed
+        if (viewName === 'reports') {
+            loadReports();
+        }
+    }
+
+    function closeDrawer() {
+        const drawer = document.getElementById('mobileDrawer');
+        const overlay = document.getElementById('overlay');
+        drawer.classList.remove('open');
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // Load reports data
+    async function loadReports() {
+        try {
+            const response = await fetch('/api/attendance_report');
+            const data = await response.json();
+            
+            if (data.success) {
+                let html = '<div style="background:#f9fbfe; border-radius: 24px; padding: 20px; margin-bottom: 20px;">';
+                html += '<h3>Monthly Statistics</h3>';
+                html += '<div class="attendance-table"><table><thead><tr><th>Month</th><th>Average Attendance</th><th>Total Records</th></tr></thead><tbody>';
+                
+                for (const stat of data.monthly_stats) {
+                    html += `<tr><td>${stat.month}</td><td>${stat.avg_percent}%</td><td>${stat.total_records}</td></tr>`;
+                }
+                html += '</tbody></table></div>';
+                
+                html += '<h3 style="margin-top: 30px;">Course-wise Performance</h3>';
+                html += '<div class="attendance-table"><table><thead><tr><th>Course</th><th>Students</th><th>Average Attendance</th></tr></thead><tbody>';
+                
+                for (const course of data.course_stats) {
+                    html += `<tr><td>${course.course}</td><td>${course.student_count}</td><td>${course.avg_attendance}%</td></tr>`;
+                }
+                html += '</tbody></table></div></div>';
+                
+                document.getElementById('reportsContent').innerHTML = html;
+            } else {
+                document.getElementById('reportsContent').innerHTML = `<p style="color: red;">Error: ${data.message}</p>`;
+            }
+        } catch (error) {
+            document.getElementById('reportsContent').innerHTML = `<p style="color: red;">Error loading reports: ${error.message}</p>`;
+        }
+    }
+
+    // Submit attendance
+    async function submitAttendance() {
+        const selects = document.querySelectorAll('#view-attendance .att-status');
+        const attendanceData = [];
+        
+        selects.forEach(select => {
+            attendanceData.push({
+                student_id: select.getAttribute('data-student-id'),
+                status: select.value
+            });
+        });
+        
+        try {
+            const response = await fetch('/api/mark_attendance', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(attendanceData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('✅ ' + result.message);
+                showView('dashboard');
+                location.reload(); // Refresh to show updated stats
+            } else {
+                alert('❌ Error: ' + result.message);
+            }
+        } catch (error) {
+            alert('❌ Error saving attendance: ' + error.message);
+        }
+    }
+
+    // Add new student modal (simple prompt for demo)
+    async function addNewStudent() {
+        const studentId = prompt('Enter Student ID (e.g., S1008):');
+        if (!studentId) return;
+        
+        const name = prompt('Enter Student Name:');
+        if (!name) return;
+        
+        const course = prompt('Enter Course:');
+        if (!course) return;
+        
+        const email = prompt('Enter Email:');
+        if (!email) return;
+        
+        try {
+            const response = await fetch('/api/add_student', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    student_id: studentId,
+                    name: name,
+                    course: course,
+                    email: email
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('✅ ' + result.message);
+                location.reload();
+            } else {
+                alert('❌ Error: ' + result.message);
+            }
+        } catch (error) {
+            alert('❌ Error adding student: ' + error.message);
+        }
+    }
+
+    // Event listeners
+    document.querySelectorAll('.desktop-menu .nav-item').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = link.getAttribute('data-nav');
+            if (target && views[target]) showView(target);
+        });
+    });
+
+    document.querySelectorAll('.drawer-nav a').forEach(link => {
+        link.addEventListener('click', (e) => {
+            const target = link.getAttribute('data-nav');
+            if (target && views[target]) {
+                e.preventDefault();
+                showView(target);
+                closeDrawer();
+            }
+        });
+    });
+
+    // Mobile menu controls
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+        document.getElementById('mobileDrawer').classList.add('open');
+        document.getElementById('overlay').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    });
+    
+    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+    document.getElementById('overlay').addEventListener('click', closeDrawer);
+    
+    // Quick action buttons
+    document.getElementById('quickMarkBtn')?.addEventListener('click', () => showView('attendance'));
+    document.getElementById('quickStudentsBtn')?.addEventListener('click', () => showView('students'));
+    document.getElementById('viewAllReportsBtn')?.addEventListener('click', () => showView('reports'));
+    document.getElementById('submitAttendanceBtn')?.addEventListener('click', submitAttendance);
+    document.getElementById('cancelAttendanceBtn')?.addEventListener('click', () => showView('dashboard'));
+    document.getElementById('addStudentBtn')?.addEventListener('click', addNewStudent);
+    document.getElementById('refreshReportBtn')?.addEventListener('click', loadReports);
+
+    // Default view
+    showView('dashboard');
+</script>
+<style>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        background: linear-gradient(135deg, #f5f7fa 0%, #f0f2f5 100%);
+        color: #1e293b;
+        line-height: 1.5;
+        min-height: 100vh;
+    }
+
+    /* Dashboard Layout */
+    .dashboard-wrapper {
+        display: flex;
+        min-height: 100vh;
+        flex-direction: column;
+    }
+
+    /* Top Navigation Bar */
+    .top-bar {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        padding: 0 24px;
+        border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    }
+
+    .top-bar-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        min-height: 70px;
+    }
+
+    .logo-area {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .logo-area:hover {
+        transform: scale(1.02);
+    }
+
+    .logo-icon {
+        background: linear-gradient(135deg, #3b82f6, #1e40af);
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 20px;
+        color: white;
+        box-shadow: 0 6px 12px rgba(37, 99, 235, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .logo-text {
+        font-weight: 800;
+        font-size: 1.45rem;
+        letter-spacing: -0.3px;
+        background: linear-gradient(135deg, #1e293b, #2d3a4b);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .logo-text span {
+        color: #3b82f6;
+        background: none;
+        -webkit-background-clip: unset;
+        background-clip: unset;
+    }
+
+    /* Desktop menu */
+    .desktop-menu {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .nav-item {
+        padding: 8px 20px;
+        font-weight: 600;
+        border-radius: 50px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        color: #475569;
+        text-decoration: none;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent;
+        position: relative;
+    }
+
+    .nav-item i.emoji {
+        font-style: normal;
+        font-weight: normal;
+        font-size: 1.1rem;
+    }
+
+    .nav-item:hover {
+        background: #eef2ff;
+        color: #1e40af;
+        transform: translateY(-1px);
+    }
+
+    .nav-item.active {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: white;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .nav-item.active::after {
+        display: none;
+    }
+
+    .user-greeting {
+        background: linear-gradient(135deg, #f8fafc, #ffffff);
+        padding: 6px 18px;
+        border-radius: 50px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #e2e8f0;
+        margin-left: 8px;
+    }
+
+    .logout-btn {
+        background: transparent;
+        border: 1px solid #e2e8f0;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-weight: 600;
+        color: #64748b;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: 8px;
+    }
+
+    .logout-btn:hover {
+        background: #fee2e2;
+        border-color: #fecaca;
+        color: #dc2626;
+        transform: translateY(-1px);
+    }
+
+    /* Mobile menu button */
+    .mobile-menu-btn {
+        display: none;
+        background: none;
+        border: none;
+        font-size: 28px;
+        cursor: pointer;
+        color: #1e293b;
+        padding: 8px;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        transition: background 0.2s;
+    }
+
+    .mobile-menu-btn:hover {
+        background: #f1f5f9;
+    }
+
+    /* Side Drawer for mobile */
+    .mobile-drawer {
+        position: fixed;
+        top: 0;
+        left: -300px;
+        width: 300px;
+        height: 100%;
+        background: white;
+        box-shadow: 8px 0 30px rgba(0, 0, 0, 0.15);
+        z-index: 1000;
+        transition: left 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        padding: 28px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        border-right: 1px solid #eef2ff;
+    }
+
+    .mobile-drawer.open {
+        left: 0;
+    }
+
+    .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #eef2ff;
+        padding-bottom: 20px;
+        margin-bottom: 8px;
+    }
+
+    .drawer-header span {
+        font-size: 1.3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #3b82f6, #1e40af);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .close-drawer {
+        background: none;
+        border: none;
+        font-size: 28px;
+        cursor: pointer;
+        color: #64748b;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        transition: all 0.2s;
+    }
+
+    .close-drawer:hover {
+        background: #f1f5f9;
+        color: #dc2626;
+    }
+
+    .drawer-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .drawer-nav a {
+        padding: 14px 16px;
+        border-radius: 16px;
+        text-decoration: none;
+        font-weight: 600;
+        color: #334155;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 1rem;
+    }
+
+    .drawer-nav a.active {
+        background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+        color: #2563eb;
+        border-left: 3px solid #3b82f6;
+    }
+
+    .drawer-nav a:hover {
+        background: #f8fafc;
+        transform: translateX(5px);
+    }
+
+    .overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+        z-index: 999;
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .overlay.active {
+        display: block;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    /* Main content area */
+    .main-content {
+        flex: 1;
+        max-width: 1400px;
+        margin: 32px auto;
+        padding: 0 24px;
+        width: 100%;
+        animation: slideUp 0.4s ease;
+    }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Dashboard cards grid */
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 28px;
+        margin-bottom: 40px;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 28px;
+        padding: 28px 24px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+        border: 1px solid rgba(226, 232, 240, 0.6);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.15);
+        border-color: #cbd5e1;
+    }
+
+    .stat-card:hover::before {
+        opacity: 1;
+    }
+
+    .stat-title {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 700;
+        color: #64748b;
+        margin-bottom: 14px;
+    }
+
+    .stat-value {
+        font-size: 2.8rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.1;
+        margin-bottom: 8px;
+    }
+
+    .stat-sub {
+        font-size: 0.8rem;
+        color: #5b6e8c;
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* Section cards */
+    .section-card {
+        background: white;
+        border-radius: 28px;
+        padding: 28px 32px;
+        margin-bottom: 32px;
+        border: 1px solid #eef2ff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+        transition: box-shadow 0.3s;
+    }
+
+    .section-card:hover {
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-left: 4px solid #3b82f6;
+        padding-left: 20px;
+        color: #0f172a;
+    }
+
+    /* Tables */
+    .attendance-table {
+        width: 100%;
+        overflow-x: auto;
+        border-radius: 16px;
+    }
+
+    .attendance-table table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .attendance-table th {
+        padding: 16px 14px;
+        text-align: left;
+        font-weight: 700;
+        color: #1e293b;
+        background: #f8fafd;
+        border-bottom: 2px solid #e2e8f0;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .attendance-table td {
+        padding: 14px 14px;
+        text-align: left;
+        border-bottom: 1px solid #eef2ff;
+        color: #334155;
+    }
+
+    .attendance-table tbody tr {
+        transition: background 0.2s;
+    }
+
+    .attendance-table tbody tr:hover {
+        background: #fafcff;
+    }
+
+    /* Status badges */
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 14px;
+        border-radius: 50px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        gap: 6px;
+    }
+
+    .status-present {
+        background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+        color: #065f46;
+        border: 1px solid #6ee7b7;
+    }
+
+    .status-absent {
+        background: linear-gradient(135deg, #fee2e2, #fecaca);
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+    }
+
+    .status-late {
+        background: linear-gradient(135deg, #fed7aa, #fdba74);
+        color: #9a3412;
+        border: 1px solid #fb923c;
+    }
+
+    /* Flash messages */
+    .flash-message {
+        margin-bottom: 28px;
+    }
+
+    .alert {
+        padding: 16px 24px;
+        border-radius: 20px;
+        background: white;
+        border-left: 5px solid;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        margin-bottom: 16px;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .alert-success {
+        border-left-color: #10b981;
+        background: #f0fdf4;
+        color: #065f46;
+    }
+
+    .alert-error {
+        border-left-color: #ef4444;
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .alert-info {
+        border-left-color: #3b82f6;
+        background: #eff6ff;
+        color: #1e40af;
+    }
+
+    /* Buttons */
+    .btn-outline {
+        background: transparent;
+        border: 2px solid #e2e8f0;
+        padding: 10px 24px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #475569;
+    }
+
+    .btn-outline:hover {
+        background: #f8fafc;
+        border-color: #94a3b8;
+        transform: translateY(-2px);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: none;
+        color: white;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+    }
+
+    /* Select dropdown styling */
+    select {
+        padding: 8px 14px;
+        border-radius: 12px;
+        border: 1.5px solid #e2e8f0;
+        background: white;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #1e293b;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    select:hover {
+        border-color: #3b82f6;
+    }
+
+    select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    /* Footer */
+    footer {
+        text-align: center;
+        padding: 28px 20px;
+        font-size: 0.8rem;
+        color: #64748b;
+        border-top: 1px solid #e2edf2;
+        background: rgba(255, 255, 255, 0.9);
+        margin-top: auto;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    /* Loading animation */
+    @keyframes pulse {
+        0%, 100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    .loading {
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+        .dashboard-grid {
+            gap: 20px;
+        }
+        
+        .stat-value {
+            font-size: 2.2rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .desktop-menu {
+            display: none;
+        }
+        
+        .mobile-menu-btn {
+            display: block;
+        }
+        
+        .top-bar-container {
+            padding: 12px 0;
+        }
+        
+        .section-card {
+            padding: 20px;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+        }
+        
+        .main-content {
+            padding: 0 16px;
+            margin: 20px auto;
+        }
+        
+        .section-title {
+            font-size: 1.25rem;
+            padding-left: 14px;
+        }
+        
+        .attendance-table th,
+        .attendance-table td {
+            padding: 10px 8px;
+            font-size: 0.85rem;
+        }
+        
+        .dashboard-grid {
+            gap: 16px;
+        }
+        
+        .stat-card {
+            padding: 20px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .logo-text {
+            font-size: 1.1rem;
+        }
+        
+        .logo-icon {
+            width: 34px;
+            height: 34px;
+            font-size: 16px;
+        }
+        
+        .section-card {
+            padding: 16px;
+        }
+        
+        .btn-outline {
+            padding: 8px 16px;
+            font-size: 0.8rem;
+        }
+        
+        .stat-title {
+            font-size: 0.7rem;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+        }
+    }
+
+    @media (min-width: 769px) {
+        .mobile-drawer, .overlay {
+            display: none !important;
+        }
+    }
+
+    /* Print styles */
+    @media print {
+        .top-bar, .mobile-menu-btn, .logout-btn, .btn-outline, footer {
+            display: none;
+        }
+        
+        .stat-card, .section-card {
+            break-inside: avoid;
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+        
+        body {
+            background: white;
+        }
+    }
+
+    /* Dark mode support (optional) */
+    @media (prefers-color-scheme: dark) {
+        /* Add dark mode styles if needed */
+    }
+</style>
+</style>
+</body>
+</html>
